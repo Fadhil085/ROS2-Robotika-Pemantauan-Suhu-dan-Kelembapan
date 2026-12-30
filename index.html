@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dokumentasi UAS ROS 2 — Monitoring Suhu &amp; Kelembapan Medis (DHT11)</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="#beranda" class="brand">ROS 2 • Robotika Medis</a>
+      <nav class="nav-links">
+        <a href="#profil">Profil</a>
+        <a href="#pendahuluan">Pendahuluan</a>
+        <a href="#hardware">Hardware</a>
+        <a href="#langkah">Langkah</a>
+        <a href="#ambang">Ambang Batas</a>
+        <a href="#hasil">Hasil</a>
+        <a href="#kendala">Kendala</a>
+        <a href="#timeline">Timeline</a>
+      </nav>
+    </div>
+  </header>
+
+  <section id="beranda" class="hero">
+    <div class="container">
+      <span class="badge">UAS Sistem Robot Medis • ROS 2 Lyrical + Arduino Uno</span>
+      <h1>Sistem Monitoring &amp; Peringatan Dini Suhu Ruang Medis (DHT11)</h1>
+      <p class="hero-desc">
+        Sistem cerdas berbasis ROS 2 Lyrical yang memadukan mikrokontroler Arduino Uno dan
+        sensor DHT11 dengan arsitektur dua node (<code>/dht_sensor_publisher</code> dan
+        <code>/medical_monitor_subscriber</code>) pada topik <code>/medical_env/dht_data</code>,
+        dilengkapi evaluasi ambang batas medis dan alarm peringatan otomatis.
+      </p>
+      <div class="hero-actions">
+        <a href="#hasil" class="btn btn-primary">Lihat Hasil &amp; rqt_graph</a>
+        <a href="#kendala" class="btn btn-outline">Catatan Troubleshooting</a>
+      </div>
+    </div>
+  </section>
+
+  <main class="container">
+    <section id="profil" class="section">
+      <h2>Profil Anggota Kelompok</h2>
+      <p class="section-lead">
+        Tim pengembang Sistem Monitoring Suhu &amp; Kelembapan Ruang Medis berbasis Arduino Uno, DHT11, dan ROS 2 Lyrical pada Windows (Pixi).
+      </p>
+      <div class="card-grid cols-3">
+        <article class="card">
+          <h3>Reyhand Shevanco</h3>
+          <p class="meta">NIM: 123430114</p>
+          <p>Peran: Perakitan rangkaian Arduino Uno + DHT11, konfigurasi ROS 2 Lyrical (Pixi), dan pengujian <code>dht_publisher</code>.</p>
+        </article>
+        <article class="card">
+          <h3>M Fadhil Ananta Putra</h3>
+          <p class="meta">NIM: 123430085</p>
+          <p>Peran: Pengembangan package <code>medis_dht_system</code>, logika <code>medical_monitor_subscriber</code>, dan integrasi Serial COM15.</p>
+        </article>
+        <article class="card">
+          <h3>Suci Aulia Rahmi</h3>
+          <p class="meta">NIM: 123430092</p>
+          <p>Peran: Pengujian skenario ambang batas medis, visualisasi <code>rqt_graph</code>, dokumentasi, dan publikasi GitHub Pages.</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="pendahuluan" class="section">
+      <h2>Pendahuluan &amp; Pengenalan Projek</h2>
+      <div class="card-grid cols-2">
+        <article class="card">
+          <h3>Latar Belakang</h3>
+          <p>
+            Stabilitas suhu dan kelembapan pada ruang penyimpanan obat, laboratorium biomedis,
+            maupun ruang perawatan pasien sangat krusial untuk mencegah degradasi kualitas obat
+            serta pertumbuhan mikroorganisme. Sistem ini mengintegrasikan sensor lingkungan
+            <strong>DHT11</strong> berbasis <strong>Arduino Uno</strong> ke dalam ekosistem
+            <strong>ROS 2 Lyrical</strong> agar pemantauan dan peringatan dini dapat berjalan
+            secara modular dan real-time.
+          </p>
+        </article>
+        <article class="card">
+          <h3>Arsitektur Komunikasi ROS 2</h3>
+          <ul class="clean-list">
+            <li><strong>Input Device:</strong> Sensor DHT11 terhubung ke Arduino Uno, mengirim data format CSV (<code>suhu,kelembapan</code>) via USB Serial (<code>COM15</code>, 9600 baud).</li>
+            <li><strong>Node Publisher:</strong> <code>/dht_sensor_publisher</code> membaca data serial menggunakan <code>pyserial</code> dan mempublikasikannya ke topik <code>/medical_env/dht_data</code> (<code>std_msgs/msg/String</code>).</li>
+            <li><strong>Node Subscriber &amp; Output Device:</strong> <code>/medical_monitor_subscriber</code> menganalisis ambang batas aman medis, menampilkan status real-time di layar monitor, dan membunyikan alarm <code>winsound.Beep</code> saat kondisi di luar batas aman.</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <section id="hardware" class="section">
+      <h2>Konfigurasi Hardware (Arduino Uno + DHT11)</h2>
+      <p class="section-lead">
+        Rangkaian sensor DHT11 pada Arduino Uno dan kode pembacaan serial yang diunggah melalui Arduino IDE.
+      </p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Pin Sensor DHT11 (Modul 3-Pin)</th>
+              <th>Pin Arduino Uno</th>
+              <th>Fungsi</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>VCC</code> / <code>+</code></td>
+              <td><code>5V</code></td>
+              <td>Catu daya sensor DHT11</td>
+            </tr>
+            <tr>
+              <td><code>DATA</code> / <code>OUT</code> / <code>S</code></td>
+              <td><code>Digital Pin 2</code></td>
+              <td>Jalur pembacaan data suhu &amp; kelembapan</td>
+            </tr>
+            <tr>
+              <td><code>GND</code> / <code>-</code></td>
+              <td><code>GND</code></td>
+              <td>Ground rangkaian</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card code-card">
+        <h3>Kode Program Arduino Uno (<code>dht11_serial.ino</code>)</h3>
+        <pre><code>#include &lt;DHT.h&gt;
+
+#define DHTPIN 2
+#define DHTTYPE DHT11
+
+DHT dht(DHTPIN, DHTTYPE);
+
+void setup() {
+  Serial.begin(9600);
+  dht.begin();
+}
+
+void loop() {
+  delay(2000); // Interval sampling minimum DHT11
+  float kelembapan = dht.readHumidity();
+  float suhu = dht.readTemperature();
+
+  if (isnan(kelembapan) || isnan(suhu)) {
+    Serial.println("ERROR");
+    return;
+  }
+
+  // Kirim format CSV: suhu,kelembapan (contoh: 28.50,65.00)
+  Serial.print(suhu);
+  Serial.print(",");
+  Serial.println(kelembapan);
+}</code></pre>
+      </div>
+    </section>
+
+    <section id="langkah" class="section">
+      <h2>Langkah-Langkah Pembuatan Sistem</h2>
+      <div class="steps-grid">
+        <article class="card step-card">
+          <span class="step-num">01</span>
+          <h3>Setup Pixi &amp; ROS 2 Lyrical</h3>
+          <p>Menyiapkan binary <code>ros2-windows</code> beserta <code>pixi.toml</code>, menjalankan <code>pixi install</code>, memasang <code>pyserial</code>, serta mengaktifkan <code>pixi shell</code> dan <code>local_setup.bat</code>.</p>
+        </article>
+        <article class="card step-card">
+          <span class="step-num">02</span>
+          <h3>Membuat Workspace &amp; Package</h3>
+          <p>Membuat workspace berpath pendek di <code>C:\dev\ros2_medis_ws\src</code> lalu membuat package dengan <code>ros2 pkg create --build-type ament_python medis_dht_system --dependencies rclpy std_msgs</code>.</p>
+        </article>
+        <article class="card step-card">
+          <span class="step-num">03</span>
+          <h3>Menulis Node &amp; Registrasi</h3>
+          <p>Membuat <code>dht_publisher.py</code> (pembacaan <code>COM15</code>) dan <code>medical_monitor_subscriber.py</code> (monitor layar + alarm <code>winsound</code>), lalu mendaftarkannya pada <code>entry_points</code> di <code>setup.py</code>.</p>
+        </article>
+        <article class="card step-card">
+          <span class="step-num">04</span>
+          <h3>Build &amp; Eksekusi 3 Terminal</h3>
+          <p>Menjalankan <code>colcon build --packages-select medis_dht_system --merge-install</code>, lalu membuka 3 CMD terpisah untuk <code>dht_publisher</code>, <code>medical_monitor</code>, dan <code>ros2 run rqt_graph rqt_graph</code>.</p>
+        </article>
+      </div>
+
+      <div class="card code-card">
+        <h3>Registrasi Entry Points (<code>setup.py</code>)</h3>
+        <pre><code>entry_points={
+    'console_scripts': [
+        'dht_publisher = medis_dht_system.dht_publisher:main',
+        'medical_monitor = medis_dht_system.medical_monitor_subscriber:main',
+    ],
+},</code></pre>
+      </div>
+
+      <div class="card code-card">
+        <h3>Perintah Menjalankan Sistem (Command Prompt Windows)</h3>
+        <pre><code>:: Aktifkan Environment (jalankan di setiap CMD baru)
+cd C:\Users\HP\Downloads\PIXI\ros2-windows
+pixi shell
+call C:\Users\HP\Downloads\PIXI\ros2-windows\local_setup.bat
+call C:\dev\ros2_medis_ws\install\local_setup.bat
+
+:: CMD 1 — Jalankan Node Publisher (Arduino Uno COM15)
+ros2 run medis_dht_system dht_publisher
+
+:: CMD 2 — Jalankan Node Subscriber (Monitor Medis + Alarm)
+ros2 run medis_dht_system medical_monitor
+
+:: CMD 3 — Visualisasi RQT Graph &amp; Struktur Folder
+ros2 run rqt_graph rqt_graph
+tree /F C:\dev\ros2_medis_ws\src\medis_dht_system</code></pre>
+      </div>
+    </section>
+
+    <section id="ambang" class="section">
+      <h2>Logika Ambang Batas &amp; Respon Output</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Parameter Lingkungan</th>
+              <th>Rentang Nilai Sensor</th>
+              <th>Status Sistem</th>
+              <th>Respon Output Device (Layar &amp; Alarm)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Suhu &amp; Kelembapan Normal</td>
+              <td><code>20.0 – 30.0 °C</code> &amp; <code>&le; 75.0 %</code></td>
+              <td><code>[OK] KONDISI NORMAL &amp; STABIL</code></td>
+              <td>Menampilkan nilai real-time di layar, monitoring berlanjut tanpa alarm</td>
+            </tr>
+            <tr>
+              <td>Suhu Terlalu Tinggi</td>
+              <td><code>&gt; 30.0 °C</code></td>
+              <td><code>[!] PERINGATAN MEDIS [!]</code></td>
+              <td>Peringatan <em>Aktifkan Pendingin!</em> + alarm suara <code>winsound.Beep(1000, 300)</code></td>
+            </tr>
+            <tr>
+              <td>Suhu Terlalu Rendah</td>
+              <td><code>&lt; 20.0 °C</code></td>
+              <td><code>[!] PERINGATAN MEDIS [!]</code></td>
+              <td>Peringatan <em>Aktifkan Pemanas!</em> + alarm suara <code>winsound.Beep(1000, 300)</code></td>
+            </tr>
+            <tr>
+              <td>Kelembapan Terlalu Tinggi</td>
+              <td><code>&gt; 75.0 %</code></td>
+              <td><code>[!] PERINGATAN MEDIS [!]</code></td>
+              <td>Peringatan <em>Risiko Kontaminasi/Jamur!</em> + alarm suara <code>winsound.Beep(1000, 300)</code></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="hasil" class="section">
+      <h2>Hasil Pengujian &amp; Dokumentasi Visual</h2>
+      <p class="section-lead">
+        Klik salah satu gambar untuk memperbesar tampilan dan melihat detail log terminal, struktur package, maupun grafik <code>rqt_graph</code>.
+      </p>
+
+      <div class="gallery-10">
+        <figure class="card media-card">
+          <div class="media-frame">
+            <img class="gallery-img" src="images/Rangkaian_Arduino.png" alt="Wiring hardware Arduino Uno dengan sensor DHT11" loading="lazy">
+          </div>
+          <figcaption><span class="img-num">01</span> <strong>Rangkaian Hardware:</strong> Koneksi sensor DHT11 ke Arduino Uno (5V, Pin 2, GND) terhubung ke port <code>COM15</code>.</figcaption>
+        </figure>
+
+        <figure class="card media-card">
+          <div class="media-frame">
+            <img class="gallery-img" src="images/Rangkaian_Arduino_2.png" alt="Ilustrasi Rangkaian hardware Arduino Uno dengan sensor DHT11" loading="lazy">
+          </div>
+          <figcaption><span class="img-num">01</span> <strong>Ilustrasi Wiring Hardware:</strong> Koneksi sensor DHT11 ke Arduino Uno (5V, Pin 2, GND) terhubung ke port <code>COM15</code>.</figcaption>
+        </figure>
+
+        <figure class="card media-card">
+          <div class="media-frame">
+            <img class="gallery-img" src="images/CMD_1.png" alt="CMD 1 menjalankan node dht_publisher" loading="lazy">
+          </div>
+          <figcaption><span class="img-num">02</span> <strong>CMD 1 — Node Publisher:</strong> Menjalankan <code>dht_publisher</code> yang membaca data suhu &amp; kelembapan dari Arduino Uno dan mempublikasikan ke <code>/medical_env/dht_data</code>.</figcaption>
+        </figure>
+
+        <figure class="card media-card">
+          <div class="media-frame">
+            <img class="gallery-img" src="images/CMD_2.png" alt="CMD 2 menjalankan node medical_monitor_subscriber" loading="lazy">
+          </div>
+          <figcaption><span class="img-num">03</span> <strong>CMD 2 — Subscriber:</strong> Tampilan <code>medical_monitor</code> saat suhu dan kelembapan berada dalam rentang aman medis.</figcaption>
+        </figure>
+
+        <figure class="card media-card">
+          <div class="media-frame">
+            <img class="gallery-img" src="images/Tree_Project_DHT.png" alt="Struktur tree folder package medis_dht_system" loading="lazy">
+          </div>
+          <figcaption><span class="img-num">05</span> <strong>Struktur Folder Package:</strong> Hasil perintah <code>tree /F C:\dev\ros2_medis_ws\src\medis_dht_system</code>.</figcaption>
+        </figure>
+
+        <figure class="card media-card">
+          <div class="media-frame">
+            <img class="gallery-img" src="images/RQT_Graph_DHT.png" alt="Hasil visualisasi rqt_graph" loading="lazy">
+          </div>
+          <figcaption><span class="img-num">06</span> <strong>Hasil RQT Graph:</strong> Visualisasi node <code>/dht_sensor_publisher</code> &rarr; topik <code>/medical_env/dht_data</code> &rarr; node <code>/medical_monitor_subscriber</code>.</figcaption>
+        </figure>
+
+        <figure class="card media-card">
+          <div class="media-frame">
+            <img class="gallery-img" src="images/Error.png" alt="Dokumentasi kendala pertama saat konfigurasi ROS 2" loading="lazy">
+          </div>
+          <figcaption><span class="img-num">07</span> <strong>Error / Kendala 1:</strong> Pesan error saat pemanggilan <code>local_setup.bat</code> dan deteksi package sebelum perbaikan path.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section id="kendala" class="section">
+      <h2>Catatan Kendala &amp; Troubleshooting</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Kendala / Pesan Error</th>
+              <th>Penyebab</th>
+              <th>Solusi yang Diterapkan</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>The system cannot find the path specified</code> pada <code>C:\pixi_ws</code></td>
+              <td>Folder <code>C:\pixi_ws</code> kosong karena arsip <code>ros2-windows</code> diekstrak di folder <code>Downloads\PIXI\ros2-windows</code>.</td>
+              <td>Memanggil script setup dari lokasi instalasi yang benar: <code>call C:\Users\HP\Downloads\PIXI\ros2-windows\local_setup.bat</code>.</td>
+            </tr>
+            <tr>
+              <td><code>'ros2' is not recognized</code> saat memakai <code>C:\dev\lyrical</code></td>
+              <td>Hasil build di <code>C:\dev\lyrical\install</code> belum lengkap sehingga tidak memuat executable <code>ros2.exe</code>.</td>
+              <td>Menggunakan environment lengkap di <code>C:\Users\HP\Downloads\PIXI\ros2-windows</code> dan mem-build ulang workspace <code>C:\dev\ros2_medis_ws</code> dengan environment tersebut.</td>
+            </tr>
+            <tr>
+              <td>Package <code>medis_dht_system</code> tidak ditemukan saat <code>ros2 run</code></td>
+              <td>Workspace awal dibuat di folder berspasi (<code>PROJECT DHT 11</code>) tanpa subfolder <code>src</code>, serta file node belum berekstensi <code>.py</code> dan <code>entry_points</code> masih kosong.</td>
+              <td>Merapikan package ke <code>C:\dev\ros2_medis_ws\src\medis_dht_system</code>, memastikan file <code>.py</code> terisi, mendaftarkan <code>console_scripts</code> di <code>setup.py</code>, lalu menjalankan <code>colcon build --packages-select medis_dht_system --merge-install</code>.</td>
+            </tr>
+            <tr>
+              <td><code>'local_setip.bat' is not recognized</code></td>
+              <td>Kesalahan ketik nama file dan lupa menyertakan subfolder <code>install\</code>.</td>
+              <td>Memperbaiki perintah menjadi <code>call install\local_setup.bat</code> di dalam direktori <code>C:\dev\ros2_medis_ws</code>.</td>
+            </tr>
+            <tr>
+              <td><code>'rqt_graph' is not recognized</code></td>
+              <td>Pada ROS 2 Windows, <code>rqt_graph.exe</code> tersimpan di <code>Lib\rqt_graph</code>, bukan langsung di <code>Scripts</code>.</td>
+              <td>Menjalankan melalui perintah resmi <code>ros2 run rqt_graph rqt_graph</code>.</td>
+            </tr>
+            <tr>
+              <td><code>PermissionError(13, 'Access is denied.')</code> pada <code>COM15</code></td>
+              <td>Port serial <code>COM15</code> masih terkunci oleh Serial Monitor Arduino IDE.</td>
+              <td>Menutup jendela Serial Monitor / Arduino IDE terlebih dahulu sebelum menjalankan <code>dht_publisher</code>.</td>
+            </tr>
+            <tr>
+              <td><code>RTI Connext DDS environment script not found</code></td>
+              <td>Peringatan opsional karena middleware RTI Connext tidak terpasang.</td>
+              <td>Diabaikan karena ROS 2 tetap berjalan normal menggunakan Fast DDS bawaan.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="timeline" class="section">
+      <h2>Timeline Pengerjaan</h2>
+      <div class="timeline">
+        <div class="timeline-item">
+          <span class="timeline-date">Tahap 1</span>
+          <h3>Perakitan Hardware &amp; Uji Sensor DHT11</h3>
+          <p>Wiring Arduino Uno dengan sensor DHT11, instalasi library Adafruit DHT di Arduino IDE, serta verifikasi keluaran serial pada <code>COM15</code>.</p>
+        </div>
+        <div class="timeline-item">
+          <span class="timeline-date">Tahap 2</span>
+          <h3>Setup ROS 2 Lyrical &amp; Pembuatan Package</h3>
+          <p>Konfigurasi environment Pixi + <code>ros2-windows</code>, pemasangan <code>pyserial</code>, pembuatan package <code>medis_dht_system</code>, kode <code>dht_publisher.py</code>, dan <code>medical_monitor_subscriber.py</code>.</p>
+        </div>
+        <div class="timeline-item">
+          <span class="timeline-date">Tahap 3</span>
+          <h3>Integrasi, Pengujian &amp; Bukti Visual</h3>
+          <p>Build package dengan <code>colcon build</code>, uji kondisi normal vs peringatan medis, pengambilan screenshot <code>tree /F</code>, terminal, dan <code>rqt_graph</code>.</p>
+        </div>
+        <div class="timeline-item">
+          <span class="timeline-date">Batas: 31 Des 2026</span>
+          <h3>Deploy GitHub Pages &amp; Pengumpulan UAS</h3>
+          <p>Publikasi web dokumentasi secara online melalui GitHub Pages, verifikasi seluruh gambar serta tautan, dan pengumpulan tugas akhir.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <p>Dokumentasi UAS ROS 2 Lyrical • Monitoring Suhu &amp; Kelembapan Ruang Medis (Arduino Uno + DHT11) • 2026</p>
+    </div>
+  </footer>
+
+  <!-- Lightbox Pop-up untuk Zoom Gambar -->
+  <div id="lightbox" class="lightbox" aria-hidden="true">
+    <button class="lb-close" id="lbClose" aria-label="Tutup">&times;</button>
+    <button class="lb-nav lb-prev" id="lbPrev" aria-label="Sebelumnya">&#8249;</button>
+    <div class="lb-content">
+      <img id="lbImg" src="" alt="">
+      <p id="lbCaption" class="lb-caption"></p>
+      <span id="lbCounter" class="lb-counter"></span>
+    </div>
+    <button class="lb-nav lb-next" id="lbNext" aria-label="Berikutnya">&#8250;</button>
+  </div>
+
+  <script>
+    const imgs = Array.from(document.querySelectorAll('.gallery-img'));
+    const lightbox = document.getElementById('lightbox');
+    const lbImg = document.getElementById('lbImg');
+    const lbCaption = document.getElementById('lbCaption');
+    const lbCounter = document.getElementById('lbCounter');
+    let currentIndex = 0;
+
+    function openLightbox(index) {
+      currentIndex = (index + imgs.length) % imgs.length;
+      const img = imgs[currentIndex];
+      const figcap = img.closest('figure')?.querySelector('figcaption')?.textContent || img.alt;
+      lbImg.src = img.src;
+      lbImg.alt = img.alt;
+      lbCaption.textContent = figcap;
+      lbCounter.textContent = `${currentIndex + 1} / ${imgs.length}`;
+      lightbox.classList.add('open');
+      lightbox.setAttribute('aria-hidden', 'false');
+    }
+
+    function closeLightbox() {
+      lightbox.classList.remove('open');
+      lightbox.setAttribute('aria-hidden', 'true');
+    }
+
+    imgs.forEach((img, idx) => img.addEventListener('click', () => openLightbox(idx)));
+    document.getElementById('lbClose').addEventListener('click', closeLightbox);
+    document.getElementById('lbPrev').addEventListener('click', () => openLightbox(currentIndex - 1));
+    document.getElementById('lbNext').addEventListener('click', () => openLightbox(currentIndex + 1));
+    lightbox.addEventListener('click', (e) => { if (e.target === lightbox) closeLightbox(); });
+    document.addEventListener('keydown', (e) => {
+      if (!lightbox.classList.contains('open')) return;
+      if (e.key === 'Escape') closeLightbox();
+      if (e.key === 'ArrowLeft') openLightbox(currentIndex - 1);
+      if (e.key === 'ArrowRight') openLightbox(currentIndex + 1);
+    });
+  </script>
+</body>
+</html>
