@@ -16,6 +16,8 @@
 
 **Sistem Monitoring & Peringatan Dini Suhu Ruang Medis (DHT11)** berbasis **ROS 2 Lyrical** yang memadukan mikrokontroler **Arduino Uno** dan sensor **DHT11** pada Windows (Pixi). Sistem ini memantau suhu dan kelembapan ruang medis secara *real-time* melalui komunikasi USB Serial (`COM15`, `9600` baud), dilengkapi evaluasi ambang batas aman medis serta alarm peringatan otomatis (`winsound.Beep`).
 
+![Ilustrasi Rangkaian Arduino](https://github.com/Fadhil085/ROS2-Robotika-Pemantauan-Suhu-dan-Kelembapan/blob/main/images/Rangkaian_Arduino_2.png?raw=true)
+
 ## Arsitektur Komunikasi ROS 2
 
 Sistem terdiri dari 2 node aktif dan 1 topik utama (package Python: `medis_dht_system`):
